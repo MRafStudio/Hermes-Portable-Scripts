@@ -100,3 +100,6 @@ durable/memory/*.bat
 # скиллы (наши решения) в Git не выкладываем - они живут на диске и в своём SCM
 scripts/skills/
 scripts/ru-locale/ru-layer.ts
+
+# Скачанные бинарники (chrome-headless-shell и подобное) - не в репозитории
+tools/

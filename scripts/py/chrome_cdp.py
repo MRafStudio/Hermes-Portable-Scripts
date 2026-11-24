@@ -363,8 +363,11 @@ async def drive(url: str, widths: list, opts: dict) -> list:
                                       "returnByValue": True}); mid += 1
                 run["dom"] = res.get("result", {}).get("value")
             if opts["shot"]:
+                # captureBeyondViewport растягивает снимок на всю страницу; если внизу экрана живёт
+                # элемент в потоке (например, экранная клавиатура), он на таком снимке уезжает за кадр.
+                beyond = not opts.get("shot_viewport")
                 res = await _ws_call(ws, mid, "Page.captureScreenshot",
-                                     {"format": "png", "captureBeyondViewport": True}); mid += 1
+                                     {"format": "png", "captureBeyondViewport": beyond}); mid += 1
                 path = opts["shot"]
                 if len(widths) > 1:
                     stem, dot, ext = path.rpartition(".")
@@ -395,6 +398,8 @@ def main() -> int:
     ap.add_argument("--post-wait", type=int, default=2500,
                     help="пауза после кликов, мс (по умолчанию 2500)")
     ap.add_argument("--shot", default="", help="PNG-файл для скриншота")
+    ap.add_argument("--shot-viewport", action="store_true",
+                    help="снимок ровно по окну, а не на всю страницу (видно то, что реально на экране)")
     ap.add_argument("--out", default="", help="куда писать большой вывод (--dom/--text)")
     ap.add_argument("--check-overflow", action="store_true",
                     help="найти элементы, распирающие страницу вбок")
