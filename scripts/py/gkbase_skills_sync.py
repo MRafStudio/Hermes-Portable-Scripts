@@ -35,7 +35,7 @@ MARKER = "OURS"
 # Наши продукты о r_keeper, сделанные нами самими (rk7-sql-server, rk7-cashbox-api, киоск), сюда не едут.
 # Всё остальное, даже с меткой OURS, не публикуется: репозиторий про r_keeper,
 # а метка OURS означает лишь «наш каталог» для синка в SCM.
-ALLOWED = ("fiscal-registers", "rk7-helpers", "rk7xml-interface", "rk7-scripts", "rk7-sql-accum")
+ALLOWED = ("fiscal-registers", "rk7-helpers", "rk7xml-interface", "rk7-scripts", "rk7-sql-accum", "rk7-sql-ref")
 SKIP = {".archive", ".git", "__pycache__"}
 
 
