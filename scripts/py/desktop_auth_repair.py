@@ -39,6 +39,23 @@ STORE_TOKENS_NAME = "gateway-connection-tokens.json"
 LEGACY_TOKENS_NAME = "native-oauth-tokens.json"
 FALLBACK_ID = "portable-gateway"
 REFRESH_MARGIN_SECONDS = 120
+LOG_NAME = "desktop-auth-repair.log"
+WAIT_SECONDS = int(os.environ.get("HERMES_DESKTOP_AUTH_WAIT", "120"))
+_log_path = None
+
+
+def set_log_path(hermes_home):
+    """Журнал репаира: без него не видно, достучался ли он до gateway после stop/start службы."""
+    global _log_path
+    _log_path = None
+    if not hermes_home:
+        return
+    folder = os.path.join(hermes_home, "logs")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        _log_path = os.path.join(folder, LOG_NAME)
+    except OSError:
+        _log_path = None
 
 
 def log(message):
@@ -46,6 +63,12 @@ def log(message):
         print(message)
     except UnicodeEncodeError:
         print(message.encode("utf-8", "replace").decode("ascii", "replace"))
+    if _log_path:
+        try:
+            with open(_log_path, "a", encoding="utf-8") as handle:
+                handle.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), message))
+        except OSError:
+            pass
 
 
 def normalize_base_url(url):
@@ -471,6 +494,30 @@ def ensure_default_route(user_data, entry_id):
     return path
 
 
+def wait_for_gateway(base_url, timeout_seconds=None, interval=2.0):
+    """Ждёт готовности gateway после стопа/старта службы.
+
+    Пересборка делает stop → сборка → start, и окно стартует сразу после start:
+    порт ещё не слушает, репаир молча выходил, а Desktop с пустым стом падал
+    с "not signed in".
+    """
+    deadline = time.time() + (timeout_seconds or WAIT_SECONDS)
+    attempt = 0
+    status_code = 0
+    while True:
+        attempt += 1
+        status_code, status, _ = http_json(base_url + "/api/status", timeout=5.0)
+        if status_code == 200 and isinstance(status, dict):
+            if attempt > 1:
+                log("gateway ответил с попытки %d" % attempt)
+            return status
+        if time.time() >= deadline:
+            log("gateway не ответил за %d с (HTTP %s) — авторизацию не трогаю"
+                % (timeout_seconds or WAIT_SECONDS, status_code))
+            return None
+        time.sleep(interval)
+
+
 def main():
     if len(sys.argv) < 2:
         log("usage: desktop_auth_repair.py <userDataDir> [hermesHome] [baseUrl]")
@@ -478,6 +525,7 @@ def main():
 
     user_data = sys.argv[1]
     hermes_home = sys.argv[2] if len(sys.argv) > 2 else ""
+    set_log_path(hermes_home)
     requested_url = normalize_base_url(sys.argv[3] if len(sys.argv) > 3 else "")
     root = resolve_store_root(hermes_home, user_data)
     registry = load_registry(root)
@@ -486,9 +534,8 @@ def main():
     # URL из ini берём только когда реестр пуст (свежая установка).
     registry_url = normalize_base_url((connection or {}).get("url"))
     base_url = registry_url or requested_url or DEFAULT_URL
-    status_code, status, _ = http_json(base_url + "/api/status", timeout=8.0)
-    if status_code != 200 or not isinstance(status, dict):
-        log("gateway недоступен по %s (HTTP %s) — авторизацию не трогаю" % (base_url, status_code))
+    status = wait_for_gateway(base_url)
+    if status is None:
         return 2
 
     # Гейт выключен (обычная локальная установка без службы) — Desktop сам поднимет

@@ -368,6 +368,25 @@ REM Возвращаем службы, которые работали до пе
 call "%SCRIPTS_DIR%\Hermes-Services.bat" start
 
 REM ============================================================================
+REM   Ждём готовности gateway: stop -> сборка -> start возвращает управление
+REM   до того, как порт начнёт слушать. Если поднять окно раньше, Desktop
+REM   получает 401 на refresh, стирает стор токенов и показывает
+REM   "The remote Hermes machine uses OAuth, but you are not signed in".
+REM ============================================================================
+set "API_URL=http://127.0.0.1:9119"
+set "START_INI=%HERMES_HOME%\portable_start.ini"
+if exist "%START_INI%" for /f "usebackq tokens=1,* delims==" %%a in ("%START_INI%") do (
+    if /i "%%a"=="REMOTE_URL" set "API_URL=%%b"
+)
+echo   %ESC%[1;33m  .   Ожидание готовности gateway (%API_URL%)...%ESC%[0m
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$deadline=(Get-Date).AddSeconds(180); while ((Get-Date) -lt $deadline) { try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 '%API_URL%/api/status'; if ($r.StatusCode -eq 200) { exit 0 } } catch { }; Start-Sleep -Seconds 2 }; exit 1"
+if errorlevel 1 (
+    echo   %ESC%[1;33m  !   gateway не ответил за 180 с — репаир авторизации дождётся сам при запуске окна.%ESC%[0m
+) else (
+    echo   %ESC%[1;32m  +   gateway готов принимать Desktop.%ESC%[0m
+)
+
+REM ============================================================================
 REM   ШАГ 5: Проверка результата
 REM ============================================================================
 echo.
