@@ -228,6 +228,8 @@ export const ru = defineLocale({
       reinstallApp: 'Переустановить приложение',
       webappDescription: 'Запустите hermes webapp на этом компьютере, чтобы войти в этот браузер.',
       webappTitle: 'Войти в Hermes',
+      browserSignInIncompleteMessage: 'Вход в браузере не завершён.',
+    
     
     
     },
@@ -1478,7 +1480,14 @@ export const ru = defineLocale({
         'Неподдерживаемая удаленная платформа. Режим SSH для рабочего стола Hermes поддерживает удаленные хосты Linux, macOS и Windows.',
       sshErrTimeout: 'Время ожидания SSH-соединения истекло. Хост может быть недоступен или находиться в спящем режиме.',
       sshErrUpdateRequired: 'Обновите Hermes на удаленном хосте перед подключением с помощью Desktop SSH.',
-      sshErrUnknown: 'Сбой SSH-соединения.'
+      sshErrUnknown: 'Сбой SSH-соединения.',
+      enCloudSignIn: {
+        cloudConnectFailed: 'Не удалось подключиться к этому агенту',
+      },
+      enGatewayHost: {
+        title: 'Подключение к шлюзу',
+      },
+    
     },
     keys: {
       loading: 'Загрузка возможностей...',
@@ -2015,6 +2024,8 @@ export const ru = defineLocale({
         retry: 'Повторить',
         title: 'Купить кредиты сейчас',
         added: amount => `${amount} зачислено. Баланс обновляется.`,
+        portalAction: 'Купить кредиты',
+      
       
       },
       charge: {
@@ -2195,6 +2206,9 @@ export const ru = defineLocale({
           },
           title: 'Способ оплаты',
           updateAction: 'Обновить',
+          manageAction: 'Управлять',
+          managePaymentMethodAction: 'Управлять способом оплаты',
+        
         },
         planCard: {
           adjustPlanAction: 'Изменить тариф ↗',
@@ -2290,6 +2304,62 @@ export const ru = defineLocale({
       missing: 'У этого плагина нет страницы настроек. Возможно, он отключён или удалён.',
       pageCount: (n: number) => (n === 1 ? '1 страница' : `${n} страниц`),
     },
+    backup: {
+      acknowledge: (agent: string) => `Понимаю, что это заменит ${agent}`,
+      backup: 'Создать копию',
+      backupCommand: 'Создать копию этого агента',
+      backupFailed: 'Копирование не завершилось',
+      backupHelp: 'Один файл со всем: все профили, настройки, память, скиллы, расписания, история чатов и ключи. Храните его в тайне.',
+      backupKept: (path: string) => `Сохранено у агента: ${path}`,
+      backupRunning: 'Создаём копию…',
+      backupSaved: 'Сохранено.',
+      backupTitle: 'Создать копию этого агента',
+      botNote: (agent: string) => `Боты мессенджеров (Telegram, Discord…) приходят на ${agent} выключенными, чтобы этот компьютер продолжал отвечать. Включите их на странице «Мессенджеры», когда будете готовы.`,
+      botsOff: (bots: string, agent: string) => `${bots} пришли на ${agent} выключенными. Когда будете готовы, переключите их на странице «Мессенджеры»: здесь выключить, там включить.`,
+      cancel: 'Отмена',
+      chooseAgent: 'Выберите облачного агента для замены',
+      confirmTitle: (agent: string) => `Заменить ${agent} этим агентом?`,
+      doneHelp: (agent: string) => `Теперь ${agent} - это этот агент.`,
+      doneTitle: 'Перенесено',
+      down: 'Офлайн',
+      errorTitle: 'Перенос остановлен',
+      gatewayDown: (agent: string) => `Файлы доставлены, но ${agent} не запустился заново, поэтому его боты и запланированные задачи не работают. Перезапустите его из портала Hermes Cloud или выполните на нём \`hermes gateway start\`.`,
+      intro: 'Сохраните этого агента в файл или перенесите его в агента Hermes Cloud.',
+      keeps: '[\'Вход в Nous Portal\', \'Модель и провайдер\', \'Инструменты Hermes Cloud\', \'Настройки планировщика\']',
+      keepsTitle: 'Облачный агент сохраняет',
+      newAgentHelp: 'Создайте его в Nous Portal и вернитесь сюда.',
+      newAgentTitle: 'Новый облачный агент',
+      noAgentsHelp: 'Создайте его в Nous Portal и вернитесь сюда.',
+      noAgentsTitle: 'Облачных агентов пока нет',
+      openAgent: 'Открыть агента',
+      openPortal: 'Открыть портал',
+      openProviders: 'Открыть провайдеров',
+      partialHelp: (agent: string) => `${agent} может быть заменён частично. Отмена вернёт его в состояние до переноса.`,
+      pickOrg: 'Выберите команду',
+      provisioning: 'Настраиваем…',
+      replace: (agent: string) => `Заменить ${agent}`,
+      replaces: '[\'Память\', \'Персона\', \'Скиллы\', \'Беседы\', \'Запланированные задачи\', \'Настройки\', \'API-ключи и входы\']',
+      replacesTitle: 'Заменяется у облачного агента',
+      retry: 'Повторить',
+      routinesPaused: (count: number, agent: string) => `${count} ${count === 1 ? 'запланированная задача пришла' : 'запланированных задач пришли'} на ${agent} на паузе, поэтому каждая пока работает только здесь. Когда будете готовы, перенесите их на странице «Запланированные задачи»: здесь пауза, там запуск.`,
+      signIn: 'Войти',
+      signInHelp: 'Используйте учётную запись Nous, к которой относятся ваши облачные агенты.',
+      signInTitle: 'Вход в Hermes Cloud',
+      signInWebappHelp: 'Войдите в Nous Portal в разделе «Настройки ▸ Провайдеры» и вернитесь сюда.',
+      startAgain: 'Начать заново',
+      stepBackup: 'Копируем этого агента',
+      stepRestore: (agent: string) => `Восстанавливаем на ${agent}`,
+      stepUpload: 'Загружаем',
+      transferCommand: 'Перенести в Hermes Cloud',
+      transferHelp: 'Замените агента Hermes Cloud этим. На этом компьютере ничего не меняется.',
+      transferTitle: 'Перенос в Hermes Cloud',
+      undo: 'Отменить',
+      undoNote: (agent: string) => `Сначала создаётся копия ${agent}, чтобы вы могли отменить.`,
+      undoing: 'Отменяем…',
+      undoneHelp: (agent: string) => `${agent} вернулся в прежнее состояние.`,
+      undoneTitle: 'Отменено',
+    },
+  
   
   
   
@@ -2437,6 +2507,17 @@ export const ru = defineLocale({
         uninstalledDesktop: (name: string) => `${name} удалён.`,
         updateConsentBody: (name: string, sha: string) => `Новая привязка ${name} в каталоге (${sha}) добавляет возможности, которых нет у установленной версии. Применяйте, только если доверяете им:`,
         updateConsentTitle: (name: string) => `${name} просит больше прав`,
+        autoUpdateHint: 'Обновляется автоматически при запуске',
+        localFilesSection: 'Локальные файлы',
+        pluginOptions: 'Параметры плагина',
+        reloadLocalPlugins: 'Перезагрузить локальные плагины',
+        reloadLocalPluginsHint: 'Перечитать ручные правки с диска',
+        restartRequired: 'Требуется перезапуск',
+        restartRequiredBanner: (count: number, names: string) => count === 1 ? `${names} требует перезапуска Hermes, чтобы вступить в силу.` : `${count} плагинов требуют перезапуска Hermes, чтобы вступить в силу: ${names}.`,
+        restartRequiredTip: 'Перезапустите Hermes, чтобы плагин вступил в силу.',
+        restartRequiredToast: (name: string) => `Плагин ${name} включён. Перезапустите Hermes, чтобы он вступил в силу.`,
+        updatesSection: 'Обновления',
+      
       },
     officialCatalog: 'Доступно для установки',
     officialPill: 'Официальный',
@@ -3083,7 +3164,9 @@ export const ru = defineLocale({
       authFailedTitle: 'Удаленный хост отклонил сохраненный токен',
       authFailedMessage: (profile: string, host: string) =>
         `${host} отклонил токен, сохраненный для ${profile}. Возможно, он был изменен на удаленной стороне.`,
-      updateToken: 'Введите новый токен…'
+      updateToken: 'Введите новый токен…',
+      sandboxed: 'В песочнице',
+    
     },
     actions: 'Действия',
     color: 'Цвет…',
@@ -3593,6 +3676,11 @@ export const ru = defineLocale({
   },
 
   composer: {
+    portalPlaceholders: [
+      agent => `Спросите ${agent} что угодно`,
+      agent => `Дайте ${agent} задачу`,
+      agent => `Автоматизируйте что-нибудь с ${agent}`
+    ],
     message: 'Сообщение',
     wakingProfile: profile => `Пробуждение ${profile}…`,
     placeholderStarting: 'Запуск Hermes...',
@@ -3781,6 +3869,40 @@ export const ru = defineLocale({
     queuedTerminalSelectionExpiredBody: 'Этот выделенный фрагмент терминала уже недоступен. Выделите строки заново (Ctrl/Cmd+L) и поставьте сообщение в очередь снова.',
     terminalSelectionMissingBody: 'Выделите строки терминала заново (Ctrl/Cmd+L) перед отправкой - у этой метки нет исходного текста.',
     terminalSelectionMissingTitle: 'Выделение терминала недоступно',
+    addFilesOrLinks: 'Добавить файлы или ссылки',
+    announceListening: (agent: string) => `${agent} слушает`,
+    announceTalking: (agent: string) => `${agent} говорит`,
+    attachTipAdvanced: '@ для файлов, / для команд',
+    attachTipSimple: (paste: string) => `Перетащите файлы или вставьте (${paste})`,
+    cancelDictation: 'Отменить диктовку',
+    changeModel: 'Сменить модель',
+    dictate: 'Диктовка',
+    dictationAdded: 'Диктовка добавлена в сообщение',
+    dictationCanceled: 'Диктовка отменена',
+    dictationStarted: 'Диктовка начата',
+    fileAdded: (name: string) => `${name} добавлен`,
+    filesAndPhotos: 'Файлы и фото',
+    hermesListening: (agent: string) => `${agent} слушает…`,
+    hermesMuted: (agent: string) => `${agent} без звука`,
+    hermesTalking: (agent: string) => `${agent} говорит…`,
+    hermesWorking: 'Hermes работает',
+    link: 'Ссылка',
+    messageHermes: 'Написать Hermes',
+    moreOptions: 'Ещё',
+    queuedForRun: 'В очереди · отправится, когда завершится текущий запуск',
+    stopAndSend: 'Остановить и отправить',
+    stopAnnouncement: 'Остановлено',
+    talkToHermes: 'Говорить с Hermes',
+    turnOffDictation: 'Выключить диктовку',
+    voiceConversationEnded: 'Голосовой разговор завершён',
+    voiceOptions: 'Параметры голоса',
+    voiceSettings: 'Настройки голоса',
+    wakeWordHint: (phrase: string) => `Скажите «${phrase}», чтобы начать`,
+    wakeWordLabel: 'Слово активации',
+    wakeWordNotSaved: (reason: string) => `Слово активации пока действует, но сохранить его не удалось: ${reason}`,
+    wakeWordPhraseTaken: (phrase: string, agent: string, winner: string) => `«${phrase}» также задано для ${agent}; оно открывает ${winner}`,
+    wakeWordUnspellable: (phrases: string) => `Модель активации не распознаёт ${phrases}; выберите фразу обычными буквами`,
+  
   
   },
 
@@ -4985,6 +5107,9 @@ export const ru = defineLocale({
       sendEdited: 'Отправить изменённое сообщение',
       attachingFile: 'Прикрепление…',
       responseStopped: 'Ответ остановлен',
+      errorConnectProvider: 'Используйте другого провайдера',
+      responseContinuing: 'Продолжаю…',
+    
     
     },
     approval: {
@@ -5861,6 +5986,11 @@ export const ru = defineLocale({
     updatedDate: 'Обновлено',
     updatesAvailable: (count: number) => `Обновления · ${count}`,
     version: 'Версия',
+    filtersActive: (count: number) => `Фильтры (активно: ${count})`,
+    sortedBy: (label: string) => `Сортировка: ${label}`,
+    updateAllCount: (count: number) => `Обновить все (${count})`,
+    updatesFilter: (count: number) => `Обновления: ${count}`,
+  
   },
   connectorOffer: {
     body: 'Войдите в бесплатную учётную запись Nous, чтобы подключённые приложения (Gmail, Slack и другие) оставались на вашем аккаунте.',
@@ -6079,6 +6209,60 @@ export const ru = defineLocale({
     placeholder: 'http://127.0.0.1:…/webapp/gateway-connections/oauth/callback?…',
     title: 'Завершить вход',
   },
+  capabilitiesTitle: 'Возможности хоста',
+  checkFailed: 'Не удалось проверить обновления',
+  checkForUpdates: 'Проверить обновления',
+  checkUnsupported: 'Этот бэкенд не умеет проверять обновления плагинов. Обновите Hermes, чтобы включить это',
+  checkingForUpdates: 'Проверяем…',
+  cloudBrowserPendingDesc: 'Страница входа в Hermes Cloud открыта в браузере по умолчанию.',
+  cloudBrowserPendingTitle: 'Завершите вход в браузере',
+  cloudCancelSignIn: 'Отменить вход',
+  cloudCopySignInLink: 'Скопировать ссылку для входа',
+  cloudSignInLinkCopied: 'Ссылка для входа скопирована',
+  cloudSignInLinkCopiedMessage: 'Вставьте её в браузер, чтобы продолжить вход.',
+  desktopHalfAdoptFailed: (name: string) => `Не удалось переключить копию ${name} в приложении`,
+  desktopHalfInApp: (name: string, version: string) => `Приложение теперь работает на ${name} ${version}`,
+  desktopHalfMismatch: (agent: string, agentVersion: string, appVersion: string) => `У ${agent} ${agentVersion} · приложение работает на ${appVersion}`,
+  desktopHalfRefused: (name: string, reason: string) => `Приложение оставило свою копию ${name}: новая десктопная часть пакета отклонена (${reason})`,
+  errorChooseCompressionModel: 'Выберите модель сжатия',
+  errorDataPolicyFreeModel: {
+    body: 'В этом чате есть результат подключённого приложения, а бесплатные модели могут обучаться на ваших данных. Перейдите на план, где такого нет, или начните новый чат без этого результата.',
+    title: 'Бесплатные модели не могут читать этот чат',
+  },
+  errorUpgradePlan: 'Сменить план',
+  gatewayAutostart: {
+    applyFailed: 'Не удалось включить работу в фоне. Это можно изменить позже в настройках.',
+    changeLater: 'Это можно изменить в любой момент в разделе «Настройки → Шлюз».',
+    infoLabel: 'О работе Hermes в фоне',
+    loadFailed: 'Не удалось прочитать настройку фоновой работы',
+    saveFailed: 'Не удалось изменить настройку фоновой работы',
+    sectionTitle: 'Автозапуск',
+    status: {
+      activeGeneric: 'Активно · служба входа установлена',
+      activeLaunchd: 'Активно · macOS LaunchAgent',
+      activeSystemd: 'Активно · пользовательская служба systemd',
+      activeWindows: 'Активно · автозапуск при входе в Windows',
+      updating: 'Обновляем…',
+    },
+    title: 'Запускать Hermes в фоне при входе в систему',
+    tooltip: 'Регулярные задачи и подключения с телефона работают без открытия приложения. Если это выключено, после входа в систему открывайте Hermes.',
+    unavailable: {
+      aliasUnavailable: 'Включите псевдоним выполнения приложения Hermes: Параметры Windows > Приложения > Дополнительные параметры приложений > Псевдонимы выполнения приложений, затем повторите.',
+      container: 'Недоступно, когда Hermes работает в контейнере.',
+      managed: 'Этим управляет конфигурация вашей системы, поэтому Hermes не может изменить это здесь.',
+      unsupported: 'Этот компьютер не может запускать Hermes в фоне при входе в систему.',
+    },
+  },
+  pinInspectionFailed: (pin: string, reason: string) => `Не удалось проверить коммит ${pin}: ${reason}`,
+  pinInspectionMismatch: (pin: string) => `Коммит ${pin} не проверен. Повторите ревью перед установкой.`,
+  sandbox: {
+    restarting: 'Перезапускаем песочницу…',
+    starting: 'Запускаем песочницу…',
+    stopping: 'Останавливаем песочницу…',
+  },
+  updatesAvailable: (count: number) => `Доступно обновлений плагинов: ${count}`,
+  useDesktopHalfInApp: (version: string) => `Использовать ${version} в приложении`,
+
 
 
 
