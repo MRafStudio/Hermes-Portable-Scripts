@@ -25,6 +25,7 @@ import http.cookiejar
 import json
 import os
 import secrets
+import shutil
 import ssl
 import sys
 import time
@@ -63,14 +64,16 @@ def _open_with_tls_fallback(request, timeout):
         return urllib.request.urlopen(request, timeout=timeout, context=context)
 
 
-def http_json(url, payload=None, timeout=15.0):
+def http_json(url, payload=None, timeout=15.0, headers=None):
     """Запрос JSON. Возвращает (status, dict|None, headers)."""
     data = None
-    headers = {"Accept": "application/json"}
+    request_headers = {"Accept": "application/json"}
+    if headers:
+        request_headers.update(headers)
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
-        headers["Content-Type"] = "application/json"
-    request = urllib.request.Request(url, data=data, headers=headers)
+        request_headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, headers=request_headers)
     try:
         with _open_with_tls_fallback(request, timeout) as response:
             body = response.read().decode("utf-8", "replace")
@@ -244,6 +247,88 @@ def refresh_native_token(base_url, refresh_token, provider):
     return normalize_tokens(payload)
 
 
+def token_is_live(base_url, access_token):
+    """Проверяет bearer у gateway. Срок годности ничего не значит: basic-провайдер
+    подписывает сессии ключом от dashboard.basic_auth.secret, а без него —
+    случайным на процесс, и после рестарта gateway старые токены мертвы."""
+    if not access_token:
+        return False
+    status, _, _ = http_json(
+        normalize_base_url(base_url) + "/api/status",
+        timeout=8.0,
+        headers={"Authorization": "Bearer " + access_token},
+    )
+    return status == 200
+
+
+def ensure_signing_secret(hermes_home):
+    """Постоянный dashboard.basic_auth.secret в config.yaml.
+
+    Без него ключ подписи сессий генерится заново на каждый процесс gateway,
+    поэтому любой перезапуск (в т.ч. внутри пересборки) убивает токены
+    Desktop и тот чистит стор: "not signed in". Секрет применяется со
+    следующего старта gateway.
+    """
+    config_path = os.path.join(hermes_home, "config.yaml") if hermes_home else ""
+    if not config_path or not os.path.isfile(config_path):
+        return None
+    try:
+        with open(config_path, "rb") as handle:
+            raw = handle.read()
+    except OSError:
+        return None
+
+    newline = "\r\n" if b"\r\n" in raw else "\n"
+    lines = raw.decode("utf-8", "replace").splitlines()
+    dashboard_at = None
+    basic_at = None
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        indent = len(line) - len(line.lstrip(" "))
+        if indent == 0 and stripped == "dashboard:":
+            dashboard_at = index
+            basic_at = None
+        elif dashboard_at is not None and indent == 2 and stripped == "basic_auth:":
+            basic_at = index
+        elif dashboard_at is not None and basic_at is not None and indent <= 2 and stripped:
+            break
+    if basic_at is None:
+        return None
+
+    last_child = basic_at
+    for index in range(basic_at + 1, len(lines)):
+        stripped = lines[index].strip()
+        if not stripped:
+            continue
+        indent = len(lines[index]) - len(lines[index].lstrip(" "))
+        if indent <= 2:
+            break
+        last_child = index
+        if stripped.startswith("secret:"):
+            return None
+
+    secret = secrets.token_hex(32)
+    lines.insert(last_child + 1, "    secret: %s" % secret)
+    updated = newline.join(lines) + newline
+    try:
+        import yaml  # noqa: PLC0415 - необязательная зависимость, нужна только для проверки
+
+        if not isinstance(yaml.safe_load(updated), dict):
+            return None
+    except Exception:
+        pass
+
+    backup = config_path + ".bak-authsecret"
+    try:
+        if not os.path.isfile(backup):
+            shutil.copyfile(config_path, backup)
+        with open(config_path, "wb") as handle:
+            handle.write(updated.encode("utf-8"))
+    except OSError:
+        return None
+    return secret
+
+
 def resolve_store_root(hermes_home, user_data):
     """Корень стора Desktop = uiPreferencesRoot(HERMES_HOME), не userData."""
     if hermes_home and os.path.isdir(hermes_home):
@@ -414,17 +499,22 @@ def main():
 
     entry_id = ensure_entry(root, base_url)
     ensure_default_route(user_data, entry_id)
+    if ensure_signing_secret(hermes_home):
+        log("config.yaml: добавлен dashboard.basic_auth.secret — сессии переживут перезапуск gateway "
+            "(действует со следующего старта)")
 
-    now = int(time.time())
     stored = load_stored_tokens(root, entry_id, base_url)
     tokens = None
     source = ""
-    if stored and int(stored.get("expiresAt") or 0) > now + REFRESH_MARGIN_SECONDS:
+    # Срок годности ничего не значит: после рестарта gateway старые bearer мертвы.
+    if stored and token_is_live(base_url, stored.get("accessToken")):
         tokens = stored
-        source = "сохранённый bearer ещё жив"
+        source = "сохранённый bearer принят gateway"
     elif stored and stored.get("refreshToken"):
-        tokens = refresh_native_token(base_url, stored["refreshToken"], stored.get("provider"))
-        source = "refresh token"
+        renewed = refresh_native_token(base_url, stored["refreshToken"], stored.get("provider"))
+        if renewed and token_is_live(base_url, renewed.get("accessToken")):
+            tokens = renewed
+            source = "refresh token"
 
     if tokens is None:
         # Автовход возможен только если у гейта есть password-провайдер.
@@ -440,6 +530,9 @@ def main():
         tokens = native_login(base_url, username, password)
         source = "native login (%s)" % username
         if tokens is None:
+            return 3
+        if not token_is_live(base_url, tokens.get("accessToken")):
+            log("native login: gateway не принял свежий bearer")
             return 3
 
     tokens_path = save_tokens(root, entry_id, base_url, tokens)

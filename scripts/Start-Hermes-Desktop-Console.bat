@@ -90,6 +90,20 @@ if errorlevel 10 (
 )
 :guard_done
 
+REM ============================================================================
+REM   Ремонт авторизации Desktop (как в Start-Hermes-Desktop.bat).
+REM   Без него прямой запуск и CONSOLE=1 поднимают окно с пустым/мёртвым
+REM   стором токенов, а gateway за auth-гейтом отвечает
+REM   "The remote Hermes machine uses OAuth, but you are not signed in".
+REM   Скрипт идемпотентен: живой bearer не трогает, мёртвый перевыпускает.
+REM ============================================================================
+set "PYTHON_EXE=%REPO_DIR%\venv\Scripts\python.exe"
+set "PYTHONIOENCODING=utf-8"
+if not defined HERMES_DESKTOP_USER_DATA_DIR set "HERMES_DESKTOP_USER_DATA_DIR=%HOME%\AppData\Roaming\Hermes"
+if exist "%PYTHON_EXE%" if exist "%SCRIPTS_DIR%\py\desktop_auth_repair.py" (
+    "%PYTHON_EXE%" "%SCRIPTS_DIR%\py\desktop_auth_repair.py" "%HERMES_DESKTOP_USER_DATA_DIR%" "%HERMES_HOME%"
+)
+
 REM Рабочая директория Hermes — изолированный профиль data\home,
 REM а не наследованный откуда попало (иначе сессии/файлы падают в системный профиль)!
 REM --- Очистка логов: только текущий запуск ---

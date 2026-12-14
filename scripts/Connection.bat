@@ -237,9 +237,13 @@ if not exist "%HERMES_EXE%" (
     pause
     goto menu
 )
+echo   %ESC%[1;33m!%ESC%[0m Сброс кредов ломает запуск, если dashboard за auth-гейтом:
+echo   %ESC%[2m  gateway без провайдера не стартует (DashboardAuthRefusal),%ESC%[0m
+echo   %ESC%[2m  а Desktop теряет автовход. Сначала убедитесь, что гейт не нужен.%ESC%[0m
+echo.
 set "confirm="
-set /p "confirm=%ESC%[33mУдалить логин и пароль? [Enter = да, N = нет]: %ESC%[0m"
-if /i "!confirm!"=="N" goto menu
+set /p "confirm=%ESC%[33mВведите DELETE для подтверждения (Enter = отмена): %ESC%[0m"
+if /i not "!confirm!"=="DELETE" goto menu
 "%HERMES_EXE%" config unset dashboard.basic_auth.username >nul 2>&1
 "%HERMES_EXE%" config unset dashboard.basic_auth.password >nul 2>&1
 echo.
