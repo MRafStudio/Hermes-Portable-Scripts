@@ -209,9 +209,15 @@ cls
 echo.
 echo %ESC%[1;33m-%ESC%[0m %ESC%[1mЗапуск Hermes Desktop %ESC%[2m^(локальное подключение^)%ESC%[0m...%ESC%[0m
 echo.
-REM Сбрасываем connection.json на локальный эндпоинт (иначе Desktop возьмёт remote из ini)
+REM Сбрасываем connection.json на локальный эндпоинт (иначе Desktop возьмёт remote из ini).
+REM userData берём из HERMES_DESKTOP_USER_DATA_DIR: ниже USERPROFILE уже переопределён
+REM на портативный %DATA_DIR%\home, и путь строился бы дважды.
 if exist "%REPO_DIR%\venv\Scripts\python.exe" (
-    "%REPO_DIR%\venv\Scripts\python.exe" "%SCRIPTS_DIR%\py\set_desktop_connection.py" "!USERPROFILE!\AppData\Roaming\Hermes" "http://127.0.0.1:9119" "127.0.0.1" >nul 2>&1
+    "%REPO_DIR%\venv\Scripts\python.exe" "%SCRIPTS_DIR%\py\set_desktop_connection.py" "%HERMES_DESKTOP_USER_DATA_DIR%" "http://127.0.0.1:9119" "127.0.0.1" >nul 2>&1
+)
+REM Авторизация: gateway с auth_required=true пускает Desktop только по bearer (oauth)
+if exist "%REPO_DIR%\venv\Scripts\python.exe" if exist "%SCRIPTS_DIR%\py\desktop_auth_repair.py" (
+    "%REPO_DIR%\venv\Scripts\python.exe" "%SCRIPTS_DIR%\py\desktop_auth_repair.py" "%HERMES_DESKTOP_USER_DATA_DIR%" "%HERMES_HOME%" "http://127.0.0.1:9119" >nul 2>&1
 )
 start /min "Hermes Desktop Console" cmd /c "%SCRIPTS_DIR%\Start-Hermes-Desktop-Console.bat"
 goto menu

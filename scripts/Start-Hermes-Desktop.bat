@@ -183,18 +183,18 @@ if /i not "!REMOTE_HOST!"=="127.0.0.1" (
 )
 
 REM ============================================================================
-REM   Подключение к gateway через штатный env-оверрайд Desktop
-REM   Раньше здесь стоял запрет на HERMES_DESKTOP_REMOTE_URL/_TOKEN: публичный
-REM   бинд (0.0.0.0) не принимает ?token= (4401). Но при loopback (127.0.0.1)
-REM   токен работает, а Desktop 0.23 не может сохранить его сам:
-REM   secretStoragePolicy отбрасывает секреты без safeStorage, и в
-REM   connections.json остаётся запись без токена → "no session token is saved".
-REM   Env-путь — официальный fallback (resolveDesktopRemoteRoute, source="env").
+REM   Авторизация Desktop у gateway (authMode)
+REM   HERMES_DESKTOP_REMOTE_URL/_TOKEN больше НЕ выставляем: эта пара —
+REM   env-маршрут resolveDesktopRemoteRoute, и он жёстко даёт authMode=token.
+REM   С 1.0.3 gateway держит loopback за auth-гейтом (auth_required=true) и
+REM   WS-апгрейд с ?token= отвергает — Desktop падал на boot с
+REM   "the app token is invalid ... sign out and sign in again".
+REM   Штатный режим — authMode=oauth: bearer из native-oauth-tokens.json,
+REM   по нему Desktop минтит одноразовый ws-ticket. Bearer кладёт
+REM   scripts\py\desktop_auth_repair.py (native PKCE + basic-провайдер).
 REM ============================================================================
-if defined REMOTE_TOKEN (
-    set "HERMES_DESKTOP_REMOTE_URL=!REMOTE_URL!"
-    set "HERMES_DESKTOP_REMOTE_TOKEN=!REMOTE_TOKEN!"
-)
+set "HERMES_DESKTOP_REMOTE_URL="
+set "HERMES_DESKTOP_REMOTE_TOKEN="
 
 REM ============================================================================
 REM   Синхронизация connection.json (Desktop) с portable_start.ini
@@ -206,10 +206,26 @@ REM   Поэтому основной путь — %USERPROFILE%\AppData\Roaming
 REM   а %APPDATA%\Hermes передаём скрипту как дополнительный (страховка).
 REM ============================================================================
 set "PYTHON_EXE=%REPO_DIR%\venv\Scripts\python.exe"
+set "PYTHONIOENCODING=utf-8"
 set "UD_DIR=%USERPROFILE%\AppData\Roaming\Hermes"
 if defined HERMES_DESKTOP_USER_DATA_DIR set "UD_DIR=%HERMES_DESKTOP_USER_DATA_DIR%"
 if exist "%PYTHON_EXE%" (
     "%PYTHON_EXE%" "%SCRIPTS_DIR%\py\set_desktop_connection.py" "%UD_DIR%" "!REMOTE_URL!" "!REMOTE_HOST!" "%APPDATA%\Hermes" >nul 2>&1
+)
+
+REM ============================================================================
+REM   Восстановление авторизации Desktop (bearer + authMode=oauth)
+REM   Идемпотентно: живой сохранённый bearer не трогается, просроченный
+REM   обновляется refresh-токеном, без токена выполняется native-вход
+REM   (логин/пароль basic-провайдера из config.yaml). Gateway недоступен —
+REM   тихо пропускаем: Desktop сам покажет ошибку подключения.
+REM ============================================================================
+if exist "%PYTHON_EXE%" if exist "%SCRIPTS_DIR%\py\desktop_auth_repair.py" (
+    "%PYTHON_EXE%" "%SCRIPTS_DIR%\py\desktop_auth_repair.py" "!UD_DIR!" "%HERMES_HOME%" "!REMOTE_URL!"
+    if errorlevel 3 (
+        echo   %ESC%[1;33m!%ESC%[0m Авторизация Desktop не восстановлена: нет кредов basic-провайдера.
+        echo   %ESC%[2m  Задайте dashboard.basic_auth в config.yaml или env HERMES_DASHBOARD_BASIC_USER/_PASSWORD.%ESC%[0m
+    )
 )
 
 REM ============================================================================

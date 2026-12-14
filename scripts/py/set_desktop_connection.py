@@ -36,6 +36,23 @@ def is_local_host(host):
     return False
 
 
+def gateway_auth_required(url, timeout=3.0):
+    """True, если gateway требует авторизацию (auth_required в /api/status).
+
+    На таком gateway WS не принимает ?token=, поэтому Desktop должен идти
+    через oauth (bearer из native-oauth-tokens.json + одноразовый ws-ticket).
+    """
+    base = (url or "").rstrip("/")
+    if not base:
+        return False
+    try:
+        with urllib.request.urlopen(base + "/api/status", timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8", "replace"))
+        return bool(payload.get("auth_required"))
+    except Exception:
+        return False
+
+
 def gateway_is_serving(url, timeout=3.0):
     """True, если по адресу отвечает живой дашборд Hermes.
 
@@ -76,7 +93,10 @@ def build_config(cfg_path, remote_url, remote_host):
         config["mode"] = "remote"
         remote_cfg = config.setdefault("remote", {})
         remote_cfg["url"] = remote_url
-        remote_cfg["authMode"] = "token"
+        # С 1.0.3 gateway держит loopback за auth-гейтом, и WS-редирект
+        # ?token= для него закрыт: Desktop в authMode=token падает на boot.
+        # Штатный режим такого gateway — oauth (bearer + ws-ticket).
+        remote_cfg["authMode"] = "oauth" if gateway_auth_required(remote_url) else "token"
         # Токен: env -> сохранённый в connection.json (dict {value} ИЛИ legacy-строка).
         # ВАЖНО: сохранённый токен НЕ обнуляем - иначе Desktop падает с
         # "no session token is saved" сразу после обновления.
@@ -150,14 +170,16 @@ def write_registry(user_data, config):
         token = remote_cfg.get("token")
         if isinstance(token, dict):
             token = token.get("value") or ""
+        auth_mode = remote_cfg.get("authMode") or "token"
         entry = {
             "id": reg_id,
             "kind": "remote",
             "label": reg_label,
             "url": remote_cfg["url"],
-            "authMode": "token",
+            "authMode": auth_mode,
         }
-        if token:
+        # В oauth-режиме токен живёт в native-oauth-tokens.json, а не в реестре.
+        if token and auth_mode == "token":
             # Desktop хранит секреты объектом {encoding, value}; строку
             # decryptDesktopSecret() отбрасывает (typeof secret !== object).
             entry["token"] = {"encoding": "plain", "value": str(token)}
