@@ -35,8 +35,10 @@ MARKER = "OURS"
 # Наши продукты о r_keeper, сделанные нами самими (rk7-sql-server, rk7-cashbox-api, киоск), сюда не едут.
 # Всё остальное, даже с меткой OURS, не публикуется: репозиторий про r_keeper,
 # а метка OURS означает лишь «наш каталог» для синка в SCM.
-ALLOWED = ("fiscal-registers", "rk7-helpers", "rk7xml-interface", "rk7-scripts", "rk7-sql-append", "rk7-sql-ref")
-SKIP = {".archive", ".git", "__pycache__"}
+ALLOWED = ("fiscal-registers", "rk7-helpers", "rk7xml-interface", "rk7-scripts", "rk7-sql-append", "rk7-sql-ref",
+           "rk7-order-notify")
+# Рабочие артефакты, которые никогда не публикуются (захваты XML уведомлений).
+SKIP = {".archive", ".git", "__pycache__", "_captures"}
 
 
 def creds() -> tuple[str, str]:
@@ -50,9 +52,10 @@ def creds() -> tuple[str, str]:
 
 
 def url() -> str:
+    """URL для push. Строка из .git-credentials УЖЕ urlencoded, повторно не кодируем:
+    двойное кодирование даёт `HTTP Basic: Access denied` при рабочем ls-remote."""
     user, pw = creds()
-    return "https://%s:%s@%s%s" % (
-        urllib.parse.quote(user, safe=""), urllib.parse.quote(pw, safe=""), HOST, REPO_PATH)
+    return "https://%s:%s@%s%s" % (user, pw, HOST, REPO_PATH)
 
 
 def our_roots() -> list[Path]:
