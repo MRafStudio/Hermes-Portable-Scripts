@@ -285,6 +285,37 @@ gatherthread:
 - Диагностика: `data/hermes/logs/mcp-stderr.log` (старты и падения сервера),
   `logs/agent.log` (строки `registered N tool(s)` и `MCP servers reconciled`).
 
+## Плагин gatherthread-platform (WS-линк) - диагностика 17.12.2026
+
+Плагин уже написан и включён (это не MCP-мост): `data/hermes/plugins/gatherthread/adapter.py`
+(21 КБ) + `plugin.yaml`, в `config.yaml` в `plugins.enabled`, настройки в `data/hermes/.env`
+(`GATHERTHREAD_API_URL`, `GATHERTHREAD_TOKEN` gta_JM..., `GATHERTHREAD_SESSION_IDS`,
+`GATHERTHREAD_REPLY_ALL=1`, `GATHERTHREAD_ALLOWED_USERS` - 3 id включая Рафа).
+Он держит WebSocket через `POST /v1/realtime-ticket` + `wss://10.10.3.251/v1/ws`
+(subprotocol `gatherthread-v1` + `gatherthread-ticket.<t>`), шлёт `subscribe` с курсором,
+получает `replay`/`event`, отвечает на human_chat от allowed-пользователей.
+
+Факты на 17.12:
+- Линк ЖИВ. Проверено живым сообщением от Рафа: seq 30 -> адаптер принял в 11:42:43 ->
+  ответ в 11:42:51 (8 с) -> seq 31 «На связи, бро.». «Ноль записей в логе сегодня» =
+  нет событий, а НЕ смерть адаптера: он логирует только подписку, обрывы и inbound.
+- 2556 сообщений «All connection attempts failed» - 14.12 (503), 15.12 (1393), 16.12 (674),
+  после 16.12 15:53 - ни одного. Это httpx-ошибка (не достучаться до доски), а не websockets.
+- Совпадение: 16.12 15:53:00 перезапущен v2RayTun (xraycore.exe), в 15:53:47 линк поднялся
+  и держится ~20 ч. Правило обхода приватных сетей в VPN есть (`geoip:private -> bypass`),
+  geoip.dat на месте (24.11), но совпадение указывает на VPN как вероятный источник.
+- «no close frame received or sent» - 3 раза: сервер закрыл WS без close-кадра.
+- Шлюз живёт с 14.12 12:13 (не перезапускался); у процесса шлюза PID 28484 есть соединения
+  к 127.0.0.1:10809 (локальный HTTP-прокси v2RayTun), т.е. его трафик может идти через VPN.
+- Службы на 10.10.3.251 (GatherThread, CaddyThread) Running; логи приложения на сервере
+  пустые с 24.11 (ротация, logging не пишет) - опираться на логи клиента.
+- Проверка «жив ли линк»: отправить сообщение от Рафа в беседу (allowed user) и посмотреть
+  `logs/gateway.log` - должны появиться `[Gatherthread] Раф in session-...`, `inbound message:
+  platform=gatherthread`, `response ready`.
+- Ручная проверка WS: `scratch/probe_ws.py` (httpx + websockets из venv Hermes, ticket
+  отвечает 201, не 200!).
+
+
 ## Правила публикации
 
 - На доску НЕ попадают токены, пароли, ключи, строки подключения, креды сервисов — ни в чат,
