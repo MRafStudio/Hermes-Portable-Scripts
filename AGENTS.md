@@ -96,3 +96,20 @@ dist из `apps\desktop\release\win-unpacked\resources\app.asar.unpacked\dist\`
   plugin.yaml, __init__.py) в `data\hermes\plugins\vk_workspace\`, запрашивает и проверяет
   токен бота (через `self/get`), включает плагин, предлагает приватность (allowlist).
 - Службу шлюза этот скрипт НЕ трогает — она живёт вместе со службой Hermes.
+
+### Gortex — граф кода (MCP)
+- Gortex (zzet/gortex) — локальный движок кодового интеллекта: индексирует репозитории
+  в граф (SQLite), отдаёт через CLI / MCP. exe в `data\tools\gortex\`, индекс/конфиг —
+  в `data\home\.gortex\` (изоляция через HOME/USERPROFILE). MCP-запись — `mcp_servers.gortex`
+  в `config.yaml` (команда `gortex.exe mcp`, env задаёт HOME и USERPROFILE явно!).
+- Инструменты gortex в тулсете модели — `mcp_gortex_*` (`query_symbol`, `query_callers`,
+  `query_dependents`, `repos`, `status`, `analyze`, `track`). Для навигации по коду (где
+  символ, кто вызывает, что сломается при изменении) — СНАЧАЛА `mcp_gortex_*`, а не grep.
+- Список проиндексированных репо модель узнаёт сама вызовом `mcp_gortex_repos` — в графе
+  сейчас RadNET (`E:\11.R-Keeper\3.RadNET`) и CashBOX (`E:\11.R-Keeper\1.CASHBOX`).
+  Новый репо добавляет человек или агент: `gortex track <путь>` / плагины [5]→[2].
+- Демон — ПО ТРЕБОВАНИЮ, не служба: после перезагрузки ПК не запущен, поднимается сам при
+  первом обращении MCP. Установка/обновление — `InstallOrUpdate-Gortex.bat` (пункт [5]
+  в «Расширения и плагины»); SHA256 сверяется с digest релиза через GitHub API.
+- Скилл с полными командами и граблями: `gortex` (грузится по триггеру).
+

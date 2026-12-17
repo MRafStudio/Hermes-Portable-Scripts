@@ -102,6 +102,14 @@ if exist "%PY%" (
     if !errorlevel! equ 0 set "VK_ENABLED=1"
 )
 
+REM Статус Gortex (граф кода)
+set "GORTEX_INSTALLED=0"
+set "GORTEX_VER=?"
+if exist "%DATA_DIR%\tools\gortex\gortex.exe" (
+    set "GORTEX_INSTALLED=1"
+    for /f "delims=" %%v in ('"%DATA_DIR%\tools\gortex\gortex.exe" version 2^>nul') do if "!GORTEX_VER!"=="?" set "GORTEX_VER=%%v"
+)
+
 REM Возврат: в главное меню расширений или в подменю Llama
 goto %RETURN_MENU%
 
@@ -141,6 +149,11 @@ if !VK_INSTALLED! equ 1 (
 ) else (
     echo   %ESC%[1;33m. %ESC%[0m VK WorkSpace %ESC%[2m^(плагин шлюза^)%ESC%[0m — не установлен
 )
+if !GORTEX_INSTALLED! equ 1 (
+    echo   %ESC%[1;32m+ %ESC%[0m Gortex %ESC%[2m^(!GORTEX_VER!^)%ESC%[0m — граф кода: установлен
+) else (
+    echo   %ESC%[1;33m. %ESC%[0m Gortex — граф кода: не установлен
+)
 echo.
 echo   %ESC%[1;37m[1]%ESC%[0m %ESC%[1mLlamaCppWindowsManager — локальный сервер LLM%ESC%[0m
 echo       %ESC%[2mУстановка/обновление, модели, служба — через менеджер%ESC%[0m
@@ -155,13 +168,16 @@ echo.
 echo   %ESC%[1;37m[3]%ESC%[0m %ESC%[1mHeadRoom — прокси сжатия контекста%ESC%[0m
 echo       %ESC%[2mСжатие контекста до LLM: экономия токенов ^(служба :8787^)%ESC%[0m
 echo.
-echo   %ESC%[1;37m[4]%ESC%[0m %ESC%[1mVK WorkSpace — плагин шлюза мессенджера%ESC%[0m
+echo   %ESC%[1;37m[4]%ESC%[0m %ESC%[1;37mVK WorkSpace — плагин шлюза мессенджера%ESC%[0m
 echo       %ESC%[2mУстановка с GitHub, токен бота, включение ^(служба — вместе с Hermes^)%ESC%[0m
+echo.
+echo   %ESC%[1;37m[5]%ESC%[0m %ESC%[1;37mGortex — граф кода для AI-агента%ESC%[0m
+echo       %ESC%[2mУстановка с GitHub, SHA256, индексация репозиториев, MCP%ESC%[0m
 echo.
 echo   %ESC%[1;37m[0]%ESC%[0m %ESC%[1mНазад в главное меню%ESC%[0m
 echo.
 set "choice="
-set /p "choice=%ESC%[33mВыберите действие (0-4): %ESC%[0m"
+set /p "choice=%ESC%[33mВыберите действие (0-5): %ESC%[0m"
 set "choice=%choice: =%"
 
 if "%choice%"=="0" goto exit
@@ -169,6 +185,7 @@ if "%choice%"=="1" goto llama_menu
 if "%choice%"=="2" goto install_memos
 if "%choice%"=="3" goto install_headroom
 if "%choice%"=="4" goto install_vk
+if "%choice%"=="5" goto install_gortex
 goto menu
 
 
@@ -318,6 +335,14 @@ REM ============================================================================
 :install_vk
 set "RETURN_MENU=menu"
 call "%SCRIPTS_DIR%\InstallOrUpdate-VkWorkspace.bat"
+goto status
+
+REM ============================================================================
+REM   [5] Gortex — граф кода (отдельный скрипт)
+REM ============================================================================
+:install_gortex
+set "RETURN_MENU=menu"
+call "%SCRIPTS_DIR%\InstallOrUpdate-Gortex.bat"
 goto status
 
 REM ============================================================================
